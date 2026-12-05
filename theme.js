@@ -1,4 +1,5 @@
-/* Theme handling: set before first paint, then wire up every .theme-toggle. */
+/* Theme handling: set before first paint, then wire up every .theme-toggle.
+   Also gives every article heading a link that copies the URL of that section. */
 (function () {
     var root = document.documentElement;
     var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
@@ -51,6 +52,39 @@
         }
     }
 
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
-    else start();
+    /* Clicking a heading's link puts #section in the address bar and copies that URL to share. */
+    function addHeadingLinks() {
+        var heads = document.querySelectorAll('.article h2[id], .article h3[id]');
+        for (var i = 0; i < heads.length; i++) {
+            var h = heads[i];
+            var a = document.createElement('a');
+            a.className = 'heading-link';
+            a.href = '#' + h.id;
+            a.textContent = '#';
+            a.setAttribute('aria-label', 'Copy link to section: ' + h.textContent);
+            a.title = 'Copy link to this section';
+            a.addEventListener('click', function (e) {
+                var link = e.currentTarget;
+                var url = location.href.split('#')[0] + link.getAttribute('href');
+                e.preventDefault();
+                history.replaceState(null, '', link.getAttribute('href'));
+                link.parentNode.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                if (navigator.clipboard) {
+                    navigator.clipboard.writeText(url).then(function () {
+                        link.setAttribute('data-copied', '');
+                        setTimeout(function () { link.removeAttribute('data-copied'); }, 1600);
+                    }, function () { });
+                }
+            });
+            h.appendChild(a);
+        }
+    }
+
+    function init() {
+        start();
+        addHeadingLinks();
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
 })();
