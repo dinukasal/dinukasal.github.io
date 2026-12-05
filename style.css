@@ -508,6 +508,58 @@ footer p {
     color: var(--ink);
 }
 
+/* Shareable section links (added by theme.js). */
+.article h2[id],
+.article h3[id] {
+    scroll-margin-top: 1.25rem;
+}
+
+.heading-link {
+    position: relative;
+    margin-left: 0.45em;
+    font-family: var(--font-mono);
+    font-weight: 400;
+    color: var(--ink-3);
+    text-decoration: none;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+
+.article h2:hover .heading-link,
+.article h3:hover .heading-link,
+.heading-link:focus-visible,
+.heading-link[data-copied] {
+    opacity: 1;
+}
+
+.heading-link:hover {
+    color: var(--accent);
+}
+
+.heading-link[data-copied]::after {
+    content: "link copied";
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+    text-transform: none;
+    color: var(--accent);
+}
+
+/* Touch screens have no hover: keep the link faintly visible. */
+@media (hover: none) {
+    .heading-link {
+        opacity: 0.45;
+    }
+}
+
+.article :target {
+    color: var(--accent);
+}
+
 .article h3 {
     margin: 1.9rem 0 0.6rem;
     font-family: var(--font-mono);
