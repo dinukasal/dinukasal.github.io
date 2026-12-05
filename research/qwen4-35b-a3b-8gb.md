@@ -12,6 +12,7 @@
 2. **It answers better.** It scored **9/10 at 128K and 10/10 at 256K** against Qwen3.6's **8/10**. It also used far fewer thinking tokens: 74–5,703 per task, where Qwen3.6 ran into the 8,192-token limit twice in repeating loops.
 3. **It is half as fast.** It averages **38 tok/s at 128K and 31 tok/s at 256K**, against **78 tok/s** for Qwen3.6. Its weights are 27.7 GB, against about 12 GB for Qwen3.6, so far less of its expert set fits in VRAM.
 4. **256K costs 2.7 GB of KV and fits on the card.** The hybrid stack keeps a KV cache for only 10 of its 40 layers (§3). The price is that the extra KV takes VRAM away from the expert cache.
+5. **A MacBook is not a substitute.** The same 27.7 GB file on an 18 GB M3 Pro MacBook Pro decodes at **1.9 tok/s** on the CPU. The engine has no Apple GPU path, and the weights do not fit in memory (§6).
 
 So Qwen4 is the better model on this box when an answer matters more than speed. For interactive use, Qwen3.6 is still the one to keep loaded.
 
@@ -170,6 +171,35 @@ Everything is scripted, because a benchmark you cannot rerun is an anecdote:
 ```
 
 `eval.py` is ten tasks graded by code, not by reading the answer: two of them execute generated Python against hidden assertions in a subprocess, the JSON task is validated against the schema, the tool-call task is scored on the emitted `tool_calls` structure, the needle task asks for an exact three-number string planted 6K tokens deep, and the bullets task counts lines and words. Temperature 0, `top_p 0.95`, `top_k 20`, `max_tokens 8192` for both models — a 2048-token cap truncates a thinking model mid-derivation and silently scores it as wrong, which is exactly what the first run of this harness did.
+
+## 6. Addendum: the same model on a MacBook Pro (M3 Pro, 18 GB)
+
+*Test date: 2026-12-04 · RustingStrata 1.5.0 (`93e1647`) · CPU only*
+
+The obvious follow-up question: if a 35B-A3B runs on an 8 GB gaming card, does it run on a laptop with 18 GB of unified memory? I copied the same `UD-Q2_K_XL` shards to the laptop, built the same engine from upstream `main`, and ran its built-in benchmark.
+
+| Component | Detail |
+|---|---|
+| Machine | MacBook Pro (Mac15,6), Apple M3 Pro, 5 performance + 6 efficiency cores |
+| Memory | 18 GB unified |
+| OS | macOS 27.2 |
+| Engine | RustingStrata 1.5.0, upstream `main` `93e1647`, `cargo build --release` (builds cleanly) |
+| Weights | the same `UD-Q2_K_XL`, 27.7 GB across two shards |
+| Command | `rustingstrata bench --model …-00001-of-00002.gguf --fast-cpu --pp 512 --tg 64 --reps 1` (ctx 4096, KV f16, all threads) |
+
+| Machine | Prefill (512 tokens) | Decode |
+|---|---|---|
+| MacBook Pro M3 Pro 18 GB, CPU (`--fast-cpu`) | **1.6 tok/s** | **1.9 tok/s** |
+| RTX 2060 SUPER 8 GB + 31 GB RAM, GPU (§4) | — | 31–38 tok/s |
+
+The GPU box decodes about **20× faster**. Two reasons:
+
+1. **No GPU path on Apple silicon.** RustingStrata's GPU backends are CUDA, HIP and Vulkan. There is no Metal backend, and its Vulkan kernels require `shaderFloat64`, which Apple GPUs do not offer through MoltenVK. On macOS the engine falls back to the CPU path. The CPU path is meant for checking output, and the README calls it slow.
+2. **The weights do not fit.** 27.7 GB of weights cannot sit in 18 GB of memory alongside macOS. The engine maps the file, so each token pages expert weights back in from the SSD. A 3B-active MoE is cheap per token only when its experts are already in RAM or VRAM.
+
+The PC decodes faster on the same file for both reasons. It has a CUDA GPU, and its 8 GB VRAM plus 31 GB RAM hold all 27.7 GB, so no expert ever has to come from disk.
+
+The 15 tok/s I set as the bar for interactive use was missed by a factor of eight, so the weights were deleted from the laptop. To use this model from a Mac, call the GPU box's OpenAI-compatible server over the network instead of running it locally. I did not try a smaller quantisation on the Mac. It would still run on the CPU only.
 
 ## References
 
