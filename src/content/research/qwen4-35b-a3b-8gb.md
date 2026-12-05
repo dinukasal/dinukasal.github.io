@@ -20,6 +20,7 @@ ogDescription: "A 35B hybrid MoE with a 1M-token window on an 8 GB Turing card: 
 3. **It is half as fast.** It averages **38 tok/s at 128K and 31 tok/s at 256K**, against **78 tok/s** for Qwen3.6. Its weights are 27.7 GB, against about 12 GB for Qwen3.6, so far less of its expert set fits in VRAM.
 4. **256K costs 2.7 GB of KV and fits on the card.** The hybrid stack keeps a KV cache for only 10 of its 40 layers (§3). The price is that the extra KV takes VRAM away from the expert cache.
 5. **A MacBook is not a substitute.** The same 27.7 GB file on an 18 GB M3 Pro MacBook Pro decodes at **1.9 tok/s** on the CPU. The engine has no Apple GPU path, and the weights do not fit in memory (§6).
+6. **A bigger MacBook is.** On a 64 GB M4 Max with Unsloth's llama.cpp build and the 4-bit `UD-Q4_K_XL` file, it decodes at **67.7 tok/s** on the Metal GPU, 60 tok/s with 32K tokens already in context (§7).
 
 So Qwen4 is the better model on this box when an answer matters more than speed. For interactive use, Qwen3.6 is still the one to keep loaded.
 
@@ -208,9 +209,72 @@ The PC decodes faster on the same file for both reasons. It has a CUDA GPU, and 
 
 The 15 tok/s I set as the bar for interactive use was missed by a factor of eight, so the weights were deleted from the laptop. To use this model from a Mac, call the GPU box's OpenAI-compatible server over the network instead of running it locally. I did not try a smaller quantisation on the Mac. It would still run on the CPU only.
 
+## 7. Addendum: Unsloth on a MacBook Pro (M4 Max, 64 GB)
+
+*Test date: 2026-12-05 · Unsloth llama.cpp `b12966-mix-e49c75f` (source `8c5da94`) · Metal*
+
+§6 failed for two reasons: no GPU path, and weights bigger than memory. A 64 GB M4 Max fixes both. Unsloth ships a prebuilt llama.cpp for macOS with the Metal backend (it installs to `~/.unsloth/llama.cpp`), and llama.cpp already reads the merged `hc_*_down_inject` tensor from §2.4, so nothing had to be patched. With 64 GB there was also room for a 4-bit file instead of the 2-bit one.
+
+| Component | Detail |
+|---|---|
+| Machine | MacBook Pro (Mac16,5), Apple M4 Max, 12 performance + 4 efficiency cores |
+| Memory | 64 GB unified, default GPU wired limit (`iogpu.wired_limit_mb = 0`) |
+| OS | macOS 27.2.1 |
+| Engine | Unsloth's prebuilt llama.cpp, `b12966-mix-e49c75f`, backend `MTL,BLAS` |
+| Weights | `unsloth/Qwen4-35B-A3B-GGUF`, **`UD-Q4_K_XL`**, 33.74 GiB across two shards (23 + 11 GB) |
+| Flags | `-ngl 99 -fa 1` (all layers on the GPU, flash attention) |
+
+### 7.1 Setup
+
+```bash
+# weights (about 34 GB); the mmproj file is only needed for images
+hf download unsloth/Qwen4-35B-A3B-GGUF --include "UD-Q4_K_XL/*"
+
+# benchmark
+~/.unsloth/llama.cpp/build/bin/llama-bench \
+  -m Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf -ngl 99 -fa 1 -p 512 -n 128 -r 2
+
+# OpenAI-compatible server at 128K
+~/.unsloth/llama.cpp/build/bin/llama-server \
+  -m Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf -ngl 99 -fa on -c 131072 --jinja --port 8199
+```
+
+The weights fit inside macOS's default GPU working-set limit for 64 GB (about 75% of RAM), so there was no need to raise `iogpu.wired_limit_mb`. A cached load of the server takes about 3 seconds.
+
+### 7.2 Speed
+
+| Machine | Quant | Prefill | Decode |
+|---|---|---|---|
+| **MacBook Pro M4 Max 64 GB, Metal** | `UD-Q4_K_XL` | **1,034 tok/s** (pp512) | **67.7 tok/s** (tg128) |
+| same, with 32K tokens already in context | `UD-Q4_K_XL` | 890 tok/s (pp2048) | 59.5 tok/s |
+| RTX 2060 SUPER 8 GB + 31 GB RAM (§4) | `UD-Q2_K_XL` | — | 31–38 tok/s |
+| MacBook Pro M3 Pro 18 GB, CPU (§6) | `UD-Q2_K_XL` | 1.6 tok/s | 1.9 tok/s |
+
+Through `llama-server` at a 128K context, two short chat requests decoded at 61 and 66 tok/s, including the thinking tokens.
+
+The laptop is about **twice as fast as the 8 GB card** while running a larger, higher-precision file. All 33.7 GiB of weights sit in unified memory that the GPU reads directly, so no expert is ever streamed in. Decode loses only 12% between an empty context and 32K, which is the hybrid stack from §3 again: only 10 of the 40 layers read a growing KV cache.
+
+### 7.3 Is the output right?
+
+This was the first thing to check, given §2.4. Temperature 0, 4,096-token cap:
+
+- *"What is the capital of Sri Lanka?"* → *"Sri Jayawardenepura Kotte is Sri Lanka's official capital, while Colombo serves as the commercial capital..."* (71 tokens)
+- *"How many r letters are in strawberry?"* → `3` (70 tokens)
+
+Coherent, correct and short. I did not rerun the ten-task eval from §4 on this machine, so the scores in that table belong to the 2-bit file and are not claimed for the 4-bit one.
+
+### 7.4 Notes
+
+- **llama.cpp reports 56.38B parameters, not 35B.** The extra count is most likely the per-layer n-gram embedding table, which is looked up rather than multiplied, so it costs memory but not compute per token.
+- **The MTP head is ignored.** llama.cpp logs every `blk.40.*` tensor as unused. That is the multi-token-prediction draft layer, so this build does not use it for speculative decoding. The decode figures above are without it.
+- **128K of KV is small.** At f16, the 10 attention layers with 2 KV heads of 256 dims cost about 20 KB per token, about 2.5 GB at 128K (same arithmetic as §3). That leaves plenty of a 64 GB machine for everything else.
+
+So the verdict from §6 changes with the hardware. A 64 GB Apple-silicon laptop runs Qwen4-35B-A3B at a higher quantisation and twice the speed of the 8 GB PC, well above the 15 tok/s bar for interactive use, with no engine changes.
+
 ## References
 
 1. Qwen, *Qwen4-35B-A3B* model card and configuration. <https://huggingface.co/Qwen/Qwen4-35B-A3B>
 2. Unsloth, *Qwen4-35B-A3B-GGUF*, `UD-Q2_K_XL` quantisation. <https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF>
 3. RustingStudio, *RustingStrata* inference engine, v1.4.6. <https://github.com/RustingStudio/RustingStrata>
 4. Qwen, *Qwen3.6-35B-A3B* model card — the incumbent on this machine. <https://huggingface.co/Qwen/Qwen3.6-35B-A3B>
+5. Unsloth, *llama.cpp* prebuilt releases (Metal build `b12966-mix-e49c75f`). <https://github.com/unslothai/llama.cpp>
