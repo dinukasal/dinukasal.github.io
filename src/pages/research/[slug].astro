@@ -1,0 +1,11 @@
+---
+import { getCollection, render } from 'astro:content';
+import Research from '../../layouts/Research.astro';
+
+export async function getStaticPaths() {
+  return (await getCollection('research')).map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+const { post } = Astro.props;
+const { Content } = await render(post);
+---
+<Research {...post.data} slug={post.id}><Content /></Research>

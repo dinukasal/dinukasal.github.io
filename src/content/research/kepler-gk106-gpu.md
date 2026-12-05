@@ -1,3 +1,9 @@
+---
+title: "Kepler GK106 on Ubuntu 24.04"
+description: "Research: running a Kepler-era NVIDIA GeForce GTX 660 (GK106) on Ubuntu 24.04 in 2026 - driver support, kernel compatibility, NVENC, passthrough and CUDA limits."
+ogTitle: "Kepler GK106 (GTX 660) on Ubuntu 24.04 - Research"
+ogDescription: "A field report on driver support, kernel compatibility, NVENC and virtualisation viability for a 2012 Kepler GPU in 2026."
+---
 # Running a Kepler-Era GPU (GeForce GTX 660 / GK106) on Ubuntu 24.04 in 2026
 
 **A field report on driver support, kernel compatibility, NVENC, and virtualisation viability**

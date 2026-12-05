@@ -1,3 +1,9 @@
+---
+title: "YOLOv8 vs YOLO11 for CCTV Person Detection"
+description: "Research: benchmarking YOLOv8 vs YOLO11 for person detection on real CCTV footage - newer models detected fewer people than the older nano model."
+ogTitle: "YOLOv8 vs YOLO11 for Person Detection in CCTV Footage - Research"
+ogDescription: "A field benchmark on security-camera frames: YOLO11 is faster and more confident, yet missed real people that YOLOv8n found."
+---
 # YOLOv8 vs YOLO11 for Person Detection in CCTV Footage
 
 **A field benchmark on security-camera frames: is a newer detector actually more reliable?**
