@@ -1,3 +1,10 @@
+---
+ids: pandoc
+title: "Qwen4-35B-A3B on an 8 GB GPU vs Qwen3.6"
+description: "Research: running Qwen4-35B-A3B on an 8 GB RTX 2060 SUPER with RustingStrata - a merged hyper-connection tensor that turned output to garbage, 256K context on the card, and a ten-task eval against Qwen3.6-35B-A3B."
+ogTitle: "Qwen4-35B-A3B on an 8 GB GPU - Research"
+ogDescription: "A 35B hybrid MoE with a 1M-token window on an 8 GB Turing card: two engine fixes, what 256K context costs, and ten graded tasks - 9-10/10 at 31-38 tok/s vs Qwen3.6 at 8/10 and 78 tok/s."
+---
 # Qwen4-35B-A3B on an 8 GB GPU — a 1M-token hybrid MoE, and whether it beats the 35B Qwen already there
 
 **A field report on a 35B-A3B n-gram-embedding MoE, an 8 GB Turing card, and ten graded tasks**
