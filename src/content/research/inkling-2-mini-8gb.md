@@ -1,3 +1,10 @@
+---
+ids: pandoc
+title: "Inkling-2-Mini on an 8 GB GPU vs a 35B Qwen"
+description: "Research: running the 26B looped-MoE Inkling-2-Mini on an 8 GB RTX 2060 SUPER - 30 tok/s, why 1M context is unusable on this card, and five coding tasks graded by execution against Qwen3.6-35B-A3B."
+ogTitle: "Inkling-2-Mini on an 8 GB GPU - Research"
+ogDescription: "A 26B looped-MoE model on an 8 GB Turing card: expert offload speed sweeps, the KV cost of a 1M-token window, and a five-task coding eval graded by running the code."
+---
 # Running Inkling-2-Mini on an 8 GB GPU — and whether it beats the 35B Qwen already there
 
 **A field report on a 26B looped-MoE model, an 8 GB Turing card, and five coding tasks graded by execution**
