@@ -24,6 +24,14 @@ ogDescription: "A 35B hybrid MoE with a 1M-token window on an 8 GB Turing card: 
 
 So Qwen4 is the better model on this box when an answer matters more than speed. For interactive use, Qwen3.6 is still the one to keep loaded.
 
+### Video: running Qwen3.6, Qwen4-35B and 125B models on an 8 GB GPU
+
+A walkthrough of running Qwen3.6, Qwen4-35B and 125B models on an 8 GB graphics card with Strata and RustingStrata, and how to unlock GPU speeds.
+
+<iframe style="width:100%;aspect-ratio:16/9;border:0" src="https://www.youtube-nocookie.com/embed/fKCsm273YlI" title="Running Qwen3.6, Qwen4-35B and 125B models on an 8 GB GPU with Strata and RustingStrata" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+
+[Watch on YouTube](https://www.youtube.com/watch?v=fKCsm273YlI)
+
 
 ---
 
