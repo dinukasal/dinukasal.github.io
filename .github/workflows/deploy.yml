@@ -3,6 +3,9 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [master]
+  # Stars/views are fetched at build time, so rebuild daily to keep them fresh.
+  schedule:
+    - cron: '17 3 * * *'
   workflow_dispatch:
 
 permissions:
@@ -20,6 +23,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: withastro/action@v6
+        env:
+          # Public stars work with the default token; repo views need a token
+          # with push access to the repos (fine-grained PAT in REPO_STATS_TOKEN).
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO_STATS_TOKEN: ${{ secrets.REPO_STATS_TOKEN }}
 
   deploy:
     needs: build

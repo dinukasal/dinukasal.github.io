@@ -1,3 +1,30 @@
+---
+import { getRepoStats, formatCount } from '../lib/github';
+
+const openSourceRepos = [
+    {
+        repo: 'cctv-web-app',
+        description: 'Self-hosted CCTV recorder in Python with human and motion detection.',
+    },
+    {
+        repo: 'install',
+        description: 'Install common Linux stacks with high-level commands such as lamp, mean, jdk or opencv.',
+    },
+    {
+        repo: 'aoe-rs',
+        description: 'Age of Empires-style real-time strategy game written in Rust.',
+    },
+    {
+        repo: 'fs-rs',
+        description: 'Flight simulator written from scratch in Rust with a 6-DOF flight model, procedural island terrain and three aircraft.',
+    },
+];
+
+const repoStats = Object.fromEntries(
+    await Promise.all(openSourceRepos.map(async ({ repo }) => [repo, await getRepoStats(repo)] as const)),
+);
+---
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -243,39 +270,29 @@
                 <div class="section-body">
                     <p>Public repositories I maintain for anyone to use, fork or learn from.</p>
                     <ul class="entry-list">
-                        <li>
-                            <a class="entry" href="https://github.com/dinukasal/cctv-web-app" target="_blank"
-                                rel="noopener">
-                                <span class="entry-title">cctv-web-app</span>
-                                <span class="entry-arrow" aria-hidden="true">&#8599;</span>
-                                <span class="entry-desc">Self-hosted CCTV recorder in Python with human and motion
-                                    detection.</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a class="entry" href="https://github.com/dinukasal/install" target="_blank" rel="noopener">
-                                <span class="entry-title">install</span>
-                                <span class="entry-arrow" aria-hidden="true">&#8599;</span>
-                                <span class="entry-desc">Install common Linux stacks with high-level commands such as
-                                    lamp, mean, jdk or opencv.</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a class="entry" href="https://github.com/dinukasal/aoe-rs" target="_blank" rel="noopener">
-                                <span class="entry-title">aoe-rs</span>
-                                <span class="entry-arrow" aria-hidden="true">&#8599;</span>
-                                <span class="entry-desc">Age of Empires-style real-time strategy game written in
-                                    Rust.</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a class="entry" href="https://github.com/dinukasal/fs-rs" target="_blank" rel="noopener">
-                                <span class="entry-title">fs-rs</span>
-                                <span class="entry-arrow" aria-hidden="true">&#8599;</span>
-                                <span class="entry-desc">Flight simulator written from scratch in Rust with a 6-DOF
-                                    flight model, procedural island terrain and three aircraft.</span>
-                            </a>
-                        </li>
+                        {openSourceRepos.map(({ repo, description }) => {
+                            const stats = repoStats[repo];
+                            return (
+                                <li>
+                                    <a class="entry" href={`https://github.com/dinukasal/${repo}`} target="_blank"
+                                        rel="noopener">
+                                        <span class="entry-title">{repo}</span>
+                                        {stats && stats.stars !== null && (
+                                            <span class="entry-stats">
+                                                <span title="GitHub stars">&#9733; {formatCount(stats.stars)}</span>
+                                                {stats.views !== null && (
+                                                    <span title="Repository views in the last 14 days">
+                                                        &#183; {formatCount(stats.views)} views
+                                                    </span>
+                                                )}
+                                            </span>
+                                        )}
+                                        <span class="entry-arrow" aria-hidden="true">&#8599;</span>
+                                        <span class="entry-desc">{description}</span>
+                                    </a>
+                                </li>
+                            );
+                        })}
                     </ul>
                 </div>
             </section>

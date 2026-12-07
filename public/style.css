@@ -378,6 +378,14 @@ a.work-company:hover {
     white-space: nowrap;
 }
 
+.entry-stats {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.02em;
+    color: var(--ink-3);
+    white-space: nowrap;
+}
+
 .entry-desc {
     grid-column: 1 / -1;
     margin-top: 0.15rem;
