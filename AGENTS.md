@@ -3,6 +3,25 @@
 Personal site of Dinuka Salwathura: one long static homepage plus a `research/`
 section of field-report articles. Astro static build, deployed to GitHub Pages.
 
+## Hard rule: no private project details on the site
+
+This site is public. **Never publish information about projects that live on the
+host computer unless explicitly asked.** That includes repo names, product names,
+customer names, env-var names, host paths, ports, secrets, URLs and traffic
+figures of non-public/work projects.
+
+What that looks like in practice:
+
+- Write workloads generically: "a Next.js 15.5.18 web application", "a backend
+  compose stack (MongoDB, Redis, Bun API)" — not `pricemark.io`, `pola`,
+  `welandapola`, `price-index-nextjs`, etc.
+- Redact instead of quoting: "a required secret", "a host data directory" rather
+  than `SOMETHING_API_KEY`, `/data/app`.
+- Benchmarks, field reports and numbers are fine; identifying the employer or
+  private codebase is not. Public open-source repos (`dinukasal/*` listed on the
+  homepage) are the exception — they are already public.
+- When unsure, ask before publishing; default to the generic form.
+
 ## Stack
 
 - Astro 7 (`output: static`), **no UI framework, no Tailwind** — hand-written CSS
