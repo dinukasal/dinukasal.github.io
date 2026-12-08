@@ -14,7 +14,7 @@ ogDescription: "Container start time, cold and warm Next.js builds, CPU scaling,
 
 ## Abstract
 
-Kiri is a small container runtime written in Rust that implements the Docker Engine API, positioned as a lightweight replacement for Docker Desktop on macOS, Windows and Linux. This report measures both runtimes on one machine against a real workload: the multi-stage production Dockerfile of a Next.js 15.5.18 price-comparison site (`web application`), which installs dependencies with `npm ci`, runs a Jest gate, prerenders 482 static pages and asserts that price pages are non-empty.
+Kiri is a small container runtime written in Rust that implements the Docker Engine API, positioned as a lightweight replacement for Docker Desktop on macOS, Windows and Linux. This report measures both runtimes on one machine against a real workload: the multi-stage production Dockerfile of a Next.js 15.5.18 web application, which installs dependencies with `npm ci`, runs a Jest gate, prerenders 482 static pages and asserts that the prerendered pages are non-empty.
 
 Headline results:
 
@@ -23,9 +23,9 @@ Headline results:
 3. **Kiri is much lighter.** After the builds, the Virtualization.framework VM process held **27.3 MB** RSS on Kiri (memory ballooned) vs **404.8 MB** on Docker Desktop; Kiri's daemon/UI processes totalled ~43 MB vs ~250 MB. Kiri's VM also sleeps after 60 s idle.
 4. **CPUs dominate Kiri's build performance.** At its default 2 vCPU, a warm-cache `next build` took **321.9 s**; at 6 vCPU a fully warm one took **35.7 s**. The CPU count is configurable (`KIRI_CPUS`, `~/.kiri/vm.json`, or Settings).
 5. **One reliability gap.** When the host disk filled to ~1 GiB free, Kiri's VM filesystem went read-only mid-build (`EROFS`, `metadata_v2.db: read-only file system`) and the engine had to be restarted after freeing space. Docker Desktop was not exercised under that condition but has historically degraded more gracefully.
-6. **A second, very different workload also runs.** The `backend` compose stack (MongoDB 8.2.12, Redis 7 and a Bun/TypeScript API image with distro Chromium) built and started on Kiri with every service healthy and `/api/health` returning HTTP 200. `cap_add: SYS_ADMIN` is accepted and headless Chromium from the image renders, covering what the Playwright scraping worker needs.
+6. **A second, very different workload also runs.** A separate backend compose stack (MongoDB 8.2.12, Redis 7 and a Bun/TypeScript API image with distro Chromium) built and started on Kiri with every service healthy and `/api/health` returning HTTP 200. `cap_add: SYS_ADMIN` is accepted and headless Chromium from the image renders, covering what the Playwright scraping worker needs.
 
-The honest summary: for this project, Kiri matches Docker Desktop on build speed when configured with comparable CPU, and wins clearly on startup latency, idle behaviour and host memory. Docker Desktop remains the safer default under resource pressure.
+The honest summary: for this workload, Kiri matches Docker Desktop on build speed when configured with comparable CPU, and wins clearly on startup latency, idle behaviour and host memory. Docker Desktop remains the safer default under resource pressure.
 
 ---
 
@@ -37,9 +37,8 @@ The honest summary: for this project, Kiri matches Docker Desktop on build speed
 | Runtime A | Kiri 0.3.2 (`/opt/homebrew/bin/kiri`), VM 6 vCPU / 8 GB after configuration (default 2 vCPU / 8 GB) |
 | Runtime B | Docker Desktop 4.102.0, Engine 29.10.1, VM 11 vCPU / 8 GB |
 | Docker CLI | Docker Engine Community 29.10.1, buildx v0.39.0, compose v5.8.1 |
-| Workload | `web application`: Next.js 15.5.18, React 19, multi-stage `Dockerfile` on `node:26-alpine` |
-| Workload 2 | `backend` dev compose: `mongo:8.2.12`, `redis:7-alpine`, API image from `oven/bun:1-debian` + distro Chromium |
-| Build args | `REDACTED` (from `environment file`), `REDACTED=true`; API URL left at the Dockerfile's production default |
+| Workload | Next.js 15.5.18, React 19, multi-stage `Dockerfile` on `node:26-alpine` |
+| Workload 2 | Backend dev compose: `mongo:8.2.12`, `redis:7-alpine`, API image from `oven/bun:1-debian` + distro Chromium |
 
 Both runtimes use BuildKit for builds (Kiri v0.33.1 builder, Docker Desktop its own). Both run on arm64 natively; no emulation was involved.
 
@@ -121,7 +120,7 @@ During an active build the Kiri VM process was observed at ~1.6 GB RSS, so Kiri'
 
 Both are sparse files, so logical size is not actual usage. Kiri's default limit is smaller, which is worth knowing before a large build cache accumulates. Accumulated across all images (different workloads, so indicative only), the store was 9.5 GB taken on macOS (10.2 GB inside the VM) versus 19 GB actual for `Docker.raw`.
 
-### 3.6 Second workload: backend backend stack
+### 3.6 Second workload: backend stack
 
 | Check | Result |
 |---|---|
@@ -131,7 +130,7 @@ Both are sparse files, so logical size is not actual usage. Kiri's default limit
 | `cap_add: SYS_ADMIN` (alpine test container) | accepted |
 | Headless Chromium from the image | renders (`--dump-dom` returned the DOM) |
 
-One app-level caveat, not a runtime one: the API refuses to start without `REDACTED` when `REDACTED=production` (the dev compose does not pass one), so a temporary compose override supplied it - the repository was not modified. The production compose also bind-mounts `/data/app` (absent on this Mac) and publishes a fixed port; the dev compose avoids both.
+One app-level caveat, not a runtime one: the API refuses to start in production mode without a required secret (the dev compose does not pass one), so a temporary compose override supplied it - the repository was not modified. The production compose also bind-mounts a host data directory (absent on this Mac) and publishes a fixed port; the dev compose avoids both.
 
 ### 3.7 Single-threaded throughput
 
@@ -156,7 +155,7 @@ The VM's filesystem had been forced read-only because the host could not allocat
 
 - **When Kiri wins:** short-lived containers, many small runs, idle laptops, low-memory machines. Start latency is ~5x lower end-to-end and ~50x lower at the API, memory at idle is an order of magnitude smaller, and the VM sleeps.
 - **When Docker Desktop wins:** out of the box build speed (more vCPUs by default), predictability under resource pressure, and ecosystem maturity. If you build a lot, raise Kiri's `KIRI_CPUS` before judging it.
-- **For this project specifically:** the built Next.js server ran correctly under Kiri (`/`, `/`, `/vegetables`, `/items/example` all HTTP 200 with real prices and no "empty placeholder" sections). The unrelated backend backend stack (MongoDB, Redis, Bun, Chromium) also built and ran correctly, including `SYS_ADMIN` for Playwright. Kiri is a credible runtime for both; Docker Desktop is the less surprising build environment.
+- **For this workload specifically:** the built Next.js server ran correctly under Kiri (home, category and item routes all HTTP 200 with real content rendered, not empty placeholders). The unrelated backend stack (MongoDB, Redis, Bun, Chromium) also built and ran correctly, including `SYS_ADMIN` for Playwright. Kiri is a credible runtime for both; Docker Desktop is the less surprising build environment.
 
 ---
 
@@ -183,16 +182,14 @@ printf '{"cpus":6}\n' > ~/.kiri/vm.json && kiri engine restart
 kiri engine status --json | grep -o '"cpus":[0-9]*'
 
 # image build (same Dockerfile for both runtimes)
-docker --context kiri build --progress=plain -t app-kiri-test \
-  --build-arg REDACTED=... --build-arg REDACTED=true .
-docker --context desktop-linux build --progress=plain -t app-dd-test \
-  --build-arg REDACTED=... --build-arg REDACTED=true .
+docker --context kiri build --progress=plain -t app-kiri-test .
+docker --context desktop-linux build --progress=plain -t app-dd-test .
 
 # run
-docker --context kiri run -d --name app -p 3100:3000  app-kiri-test
+docker --context kiri run -d --name app -p 3100:3000 app-kiri-test
 curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3100/
 
-# second workload (dev compose; REDACTED via a temporary override, repo untouched)
+# second workload (dev compose; a temporary override supplied the required secret)
 cd backend
 docker compose -f docker-compose.dev.yml up -d --build
 docker compose -f docker-compose.dev.yml ps
@@ -204,4 +201,4 @@ docker compose -f docker-compose.dev.yml down
 
 ## 8. Conclusion
 
-Kiri 0.3.2 is a genuine drop-in for the Docker CLI and a much lighter runtime on macOS: 36 ms vs 180 ms container starts, tens of MB vs hundreds of MB at idle, and a VM that sleeps. For this Next.js project it builds the production image and runs it correctly. Build throughput is on par with Docker Desktop once the VM is given 6 vCPUs (196.9 s vs 181.8 s for a cold `next build`), and its default 2 vCPU is the main thing holding it back. The one caveat is robustness: a full host disk turns into an opaque read-only filesystem inside the VM, so keep headroom if you adopt it for CI-like workloads. The same conclusion held for a second, unrelated workload - the backend backend stack (MongoDB, Redis, Bun and Chromium) built and ran correctly, with `SYS_ADMIN` and headless Chromium working for Playwright.
+Kiri 0.3.2 is a genuine drop-in for the Docker CLI and a much lighter runtime on macOS: 36 ms vs 180 ms container starts, tens of MB vs hundreds of MB at idle, and a VM that sleeps. For this Next.js workload it builds the production image and runs it correctly. Build throughput is on par with Docker Desktop once the VM is given 6 vCPUs (196.9 s vs 181.8 s for a cold `next build`), and its default 2 vCPU is the main thing holding it back. The one caveat is robustness: a full host disk turns into an opaque read-only filesystem inside the VM, so keep headroom if you adopt it for CI-like workloads. The same conclusion held for a second, unrelated workload - the backend stack (MongoDB, Redis, Bun and Chromium) built and ran correctly, with `SYS_ADMIN` and headless Chromium working for Playwright.
