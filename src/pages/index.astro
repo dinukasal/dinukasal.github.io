@@ -320,6 +320,16 @@ const repoStats = Object.fromEntries(
                         when the result is "this upgrade made it worse".</p>
                     <ul class="entry-list">
                         <li>
+                            <a class="entry" href="research/rust-to-c-read-api.html">
+                                <span class="entry-title">Porting a Postgres-backed read API from Rust to C</span>
+                                <span class="entry-arrow" aria-hidden="true">&#8594;</span>
+                                <span class="entry-desc">A byte-for-byte C port of a read-only Rust JSON API over
+                                    Postgres: 42/42 identical responses from a differential harness, three real bugs found
+                                    by diffing bodies, ASAN-clean replay, and oha numbers showing +29% on HTTP, +52% on
+                                    a 262 KB JSON document, and a tie wherever the query is the bottleneck.</span>
+                            </a>
+                        </li>
+                        <li>
                             <a class="entry" href="research/kiri-vs-docker-desktop-macos.html">
                                 <span class="entry-title">Kiri vs Docker Desktop on macOS</span>
                                 <span class="entry-arrow" aria-hidden="true">&#8594;</span>
